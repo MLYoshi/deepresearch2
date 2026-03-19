@@ -1,6 +1,34 @@
-import argparse
+﻿import argparse
+import json
+from datetime import datetime
 from langchain_core.messages import HumanMessage
 from agent.graph import graph
+
+
+def save_steps_to_md(graph, input_state, file_path="debug.md"):
+    with open(file_path, "w", encoding="utf-8") as f:
+        f.write(f"# LangGraph Debug Log\n\n")
+        f.write(f"**Time:** {datetime.now()}\n\n")
+        f.write(f"## Input State\n```json\n{json.dumps(input_state, indent=2, ensure_ascii=False, default=str)}\n```\n\n")
+
+        step_count = 0
+
+        for step in graph.stream(input_state):
+            print(step)
+            step_count += 1
+            for node, value in step.items():
+                f.write(f"---\n")
+                f.write(f"## Step {step_count}: `{node}`\n\n")
+
+                # 输出内容
+                try:
+                    content = json.dumps(value, indent=2, ensure_ascii=False, default=str)
+                except:
+                    content = str(value)
+
+                f.write(f"```json\n{content}\n```\n\n")
+
+    print(f"✅ Debug 已保存到 {file_path}")
 
 
 def main() -> None:
@@ -21,7 +49,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--reasoning-model",
-        # default="gemini-2.5-pro-preview-05-06",
+        default="nvidia/nemotron-3-super-120b-a12b:free",
         help="Model for the final answer",
     )
     args = parser.parse_args()
@@ -33,30 +61,7 @@ def main() -> None:
         "reasoning_model": args.reasoning_model,
     }
 
-    steps_output = []
-    result = None
-    for step in graph.stream(state):
-        steps_output.append(step)
-        print(step)
-    
-    if steps_output:
-        result = steps_output[-1]
-    
-    messages = result.get("messages", []) if result else []
-    if messages:
-        final_content = messages[-1].content
-        print("\n" + "=" * 50)
-        print("最终结果:")
-        print(final_content)
-        
-        # 输出到 md 文件
-        with open("research_output.md", "w", encoding="utf-8") as f:
-            f.write("# Research Steps Output\n\n")
-            for i, step in enumerate(steps_output, 1):
-                f.write(f"## Step {i}\n\n")
-                f.write(f"```json\n{step}\n```\n\n")
-            f.write(f"# 最终结果\n\n{final_content}\n")
-        print(f"\n已输出到 research_output.md")
+    save_steps_to_md(graph, state)
 
 
 if __name__ == "__main__":

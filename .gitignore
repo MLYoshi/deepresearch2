@@ -13,3 +13,5 @@ wheels/
 uv.lock
 
 .vscode
+
+debug.md

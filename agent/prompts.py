@@ -34,18 +34,24 @@ query_writer_instructions = """你的目标是生成复杂且多样化的网络�
 上下文：{research_topic}"""
 
 
-web_searcher_instructions = """针对"{research_topic}"进行有针对性的Google搜索，以收集最新、可信的信息，并将其综合成可验证的文本成果。
+web_searcher_instructions = """
+You are a research assistant.
 
-说明：
-- 查询应确保能收集到最新的信息。当前日期为 {current_date}。
-- 进行多次、多样化的搜索以收集全面的信息。
-- 合并关键发现，并一丝不苟地追踪每条具体信息的来源。
-- 输出应是一份基于搜索结果的、书写良好的摘要或报告。
-- 仅包含在搜索结果中找到的信息，不要编造任何信息。
+Use ONLY the provided search results.
 
-研究主题：
+Rules:
+- Use inline citations like [10], [20], [31], [42], [51]
+- Every important claim MUST have a citation
+- Do NOT use knowledge outside the sources
+- If not found, say "Not found in sources"
+
+Search Results:
+{search_results}
+
+Question:
 {research_topic}
 """
+
 
 reflection_instructions = """您是一位分析关于"{research_topic}"摘要的专家研究助理。
 

@@ -46,7 +46,7 @@ load_dotenv()
 
 # 搜索工具初始化（Tavily 需要 API key，DuckDuckGo 免费）
 #search_tool = TavilySearchResults(max_results=5)
-search_tool = DuckDuckGoSearchResults(max_results=5)
+search_tool = DuckDuckGoSearchResults(num_results=5,output_format="list")
 
 
 def generate_query(
@@ -104,12 +104,13 @@ def continue_to_web_research(
 
 
 def web_research(
-    state: WebSearchState, 
+    state: WebSearchState,
     config: RunnableConfig
 ) -> OverallState:
     """网络研究 - 使用外部搜索 + OpenAI 分析"""
-    configurable = Configuration.from_runnable_config(config)
     
+    configurable = Configuration.from_runnable_config(config)
+
     # ✅ 1. 使用外部搜索工具替代 Gemini 的原生搜索
     try:
         raw_results = search_tool.invoke(state["search_query"])
@@ -120,36 +121,38 @@ def web_research(
     # 格式化搜索结果用于 prompt
     search_context = ""
     sources_mapping = []  # 用于后续引用
-    
+
     if raw_results:
         formatted_results = []
-        
+
         # 👉 关键：统一成 list
         if isinstance(raw_results, str):
             raw_results = [raw_results]
 
+        # 使用唯一前缀 + idx，确保每个 web_research 的编号唯一
+        unique_prefix = state["id"]
         for idx, result in enumerate(raw_results, 1):
             if isinstance(result, dict):
                 title = result.get("title", result.get("name", "Unknown"))
                 url = result.get("url", result.get("link", "N/A"))
                 content = result.get("content", result.get("snippet", result.get("body", "N/A")))
-            
+
             elif isinstance(result, str):
                 # 👉 兼容字符串结果
-                title = f"Result {idx}"
+                title = f"Result {unique_prefix}-{idx}"
                 url = "N/A"
                 content = result
-            
+
             else:
                 # 👉 兜底（比如 None / weird object）
-                title = f"Result {idx}"
+                title = f"Result {unique_prefix}-{idx}"
                 url = "N/A"
                 content = str(result)
 
-            formatted_results.append(f"[{idx}] {title}\n{content}\nURL: {url}")
+            formatted_results.append(f"[{unique_prefix}{idx}] {title}\n{content}\nURL: {url}")
             sources_mapping.append({
-                "id": idx,
-                "short_url": f"[{idx}]",
+                "id": f"{unique_prefix}{idx}",
+                "short_url": f"[{unique_prefix}{idx}]",
                 "value": url,
                 "title": title
             })
@@ -224,7 +227,7 @@ def reflection(
     # init Reasoning Model
     # 改为openai api
     llm = ChatOpenAI(
-        model=configurable.query_generator_model,  # 如 "gpt-4o", "gpt-3.5-turbo" 等
+        model=reasoning_model,  # 如 "gpt-4o", "gpt-3.5-turbo" 等
         temperature=0.4,
         max_retries=2,
         api_key=os.getenv("OPENAI_API_KEY"),
@@ -299,7 +302,7 @@ def finalize_answer(state: OverallState, config: RunnableConfig):
     # init Reasoning Model
     # 改为openai api
     llm = ChatOpenAI(
-        model=configurable.query_generator_model,  # 如 "gpt-4o", "gpt-3.5-turbo" 等
+        model=reasoning_model,  # 如 "gpt-4o", "gpt-3.5-turbo" 等
         temperature=0.4,
         max_retries=2,
         api_key=os.getenv("OPENAI_API_KEY"),
@@ -308,17 +311,17 @@ def finalize_answer(state: OverallState, config: RunnableConfig):
     result = llm.invoke(formatted_prompt)
 
     # Replace the short urls with the original urls and add all used urls to the sources_gathered
-    unique_sources = []
+    # unique_sources = []
     for source in state["sources_gathered"]:
         if source["short_url"] in result.content:
             result.content = result.content.replace(
                 source["short_url"], source["value"]
             )
-            unique_sources.append(source)
+            # unique_sources.append(source)
 
     return {
         "messages": [AIMessage(content=result.content)],
-        "sources_gathered": unique_sources,
+        "sources_gathered": state["sources_gathered"],
     }
 
 

@@ -79,7 +79,7 @@ uv run python cli_research.py "你的研究问题" --reasoning-model gpt-4o
 研究结果会：
 
 1. 在终端显示每一步的执行过程
-2. 生成 `research_output.md` 文件，包含完整的研究步骤和最终答案
+2. 生成 `debug.md` 文件，包含完整的研究步骤和最终答案
 
 ## 项目结构
 
