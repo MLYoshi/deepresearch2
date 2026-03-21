@@ -8,21 +8,21 @@ class Configuration(BaseModel):
     """智能体的配置类"""
 
     query_generator_model: str = Field(
-        default="nvidia/nemotron-3-super-120b-a12b:free",
+        default="alibaba/tongyi-deepresearch-30b-a3b",
         metadata={
             "description": "用于智能体查询生成的语言模型名称"
         },
     )
 
     reflection_model: str = Field(
-        default="nvidia/nemotron-3-super-120b-a12b:free",
+        default="alibaba/tongyi-deepresearch-30b-a3b",
         metadata={
             "description": "用于智能体反思的语言模型名称"
         },
     )
 
     answer_model: str = Field(
-        default="nvidia/nemotron-3-super-120b-a12b:free",
+        default="alibaba/tongyi-deepresearch-30b-a3b",
         metadata={
             "description": "用于智能体回答的语言模型名称"
         },

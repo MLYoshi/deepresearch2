@@ -45,8 +45,8 @@ from langchain_community.tools import DuckDuckGoSearchResults, TavilySearchResul
 load_dotenv()
 
 # 搜索工具初始化（Tavily 需要 API key，DuckDuckGo 免费）
-#search_tool = TavilySearchResults(max_results=5)
-search_tool = DuckDuckGoSearchResults(num_results=5,output_format="list")
+search_tool = TavilySearchResults(max_results=5)
+# search_tool = DuckDuckGoSearchResults(num_results=5,output_format="list")
 
 
 def generate_query(
